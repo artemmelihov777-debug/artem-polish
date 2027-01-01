@@ -146,7 +146,7 @@ function mainJob(client) {
 const ICONS = {
   today: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", calendar: "M6.500 5h11a3 3 0 0 1 3 3v9.500a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.500 10h17M8 3v4M16 3v4",
   clients: "M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.8-3.500 3.400-5.500 6.500-5.500s5.700 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c1.800.7 3 2.500 3.500 5.200",
-  money: "M4 20V11M10 20V5M16 20v-7M21 20H3", works: "M6 4.500h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM4 17l5-4.500 3.500 3 3-2.500 5 4M8.500 9.500h.01",
+  money: "M4 20V11M10 20V5M16 20v-7M21 20H3", lak: "M12 3.500s6 6.700 6 11a6 6 0 0 1-12 0c0-4.300 6-11 6-11z",
   plus: "M12 5v14M5 12h14", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", x: "M6 6l12 12M18 6L6 18", check: "M5 12.500l4.500 4.500L19 7.500",
   phone: "M6 3.500h3.500l1.500 4.500-2.200 1.600a12 12 0 0 0 5.600 5.600L16 13l4.500 1.500V18a2.500 2.500 0 0 1-2.700 2.500A15.500 15.500 0 0 1 3.500 6.200 2.500 2.500 0 0 1 6 3.500z",
   map: "M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", share: "M12 15V4M8 7.500L12 4l4 3.500M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5",
@@ -191,7 +191,7 @@ const jobRow = j => { const c = clientOf(j); return button("row", () => go("job/
   h("div", { class: "grow" }, h("b", null, title(c)), h("span", null, j.service)), h("div", { class: "end c-" + j.status }, clock(j.at))); };
 
 /* ---------- Экраны ---------- */
-let month = today(), selected = today(), filter = "all", query = "", chosen = 0;
+let month = today(), selected = today(), filter = "all", query = "";
 month.setDate(1);
 
 function viewToday() {
@@ -309,27 +309,63 @@ function viewMoney() {
   ];
 }
 
-const PAIRS = [[2, 1, "Mazda 6", "Фара"], [6, 7, "Peugeot 308", "Левая фара"], [8, 9, "Peugeot 308", "Правая фара"], [22, 23, "Ford Kuga", "Фара, была матовая"], [10, 11, "Renault Mégane", "Левая фара, была жёлтая"], [12, 13, "Renault Mégane", "Правая фара"], [16, 17, "BMW 1", "Правая фара"], [18, 19, "BMW 1", "Обе фары"], [20, 21, "BMW 1", "Стекло"], [24, 25, "Ford Kuga", "Поворотник в зеркале"], [26, 27, "Škoda Fabia", "Фара, была жёлтая"], [28, 29, "Škoda Fabia", "Вторая фара"], [30, 31, "Mazda 6", "Вторая фара"], [32, 33, "Peugeot", "Дверь, потёртость от стены"]];
-const src = n => `photos/w${p2(n)}.jpg`;
-function viewWorks() {
-  const [a, b, car, what] = PAIRS[chosen];
-  const box = h("div", { class: "ba" }, h("img", { src: src(b), alt: car + ", после" }), h("img", { class: "old", src: src(a), alt: car + ", до" }), h("i"), h("em", null, "До"), h("em", null, "После"),
-    h("input", { type: "range", min: 0, max: 100, value: 50, "aria-label": "Сравнить до и после", oninput: e => box.style.setProperty("--x", e.target.value + "%") }));
-  return h("section", { class: "pad stack" }, h("div", { class: "head" }, h("h1", null, "Работы")), box,
-    h("div", { class: "head" }, h("div", null, h("b", null, car), h("div", { class: "muted small" }, what)), button("chip", () => sharePhotos(a, b, car), "Отправить клиенту")),
-    PAIRS.map(([x, y, t, d], i) => i !== chosen && button("shots", () => { chosen = i; render(); scrollTo(0, 0); }, h("div", null, h("img", { src: src(x), alt: t + ", до", loading: "lazy" }), h("img", { src: src(y), alt: t + ", после", loading: "lazy" })), h("b", null, t), h("span", { class: "muted" }, ", " + d))));
+/* Магазины из lak-dlya-far.pdf, данные на 1 января 2027: название, адрес, телефон, часы, суббота 2 января ("" = закрыто, null = неизвестно), заметка. */
+const SHOPS = {
+  "Детейлинг-магазины": [
+    ["Dbam o Auto", "Trubadurów 6e, Gdańsk", "534 918 253", "пн–сб 9–19", "9–19", "На сайте сети есть набор Meguiar’s для фар с защитным покрытием"],
+    ["Detailing House", "Starogardzka 117, Straszyn", "797 950 140", "пн–пт 10–18, сб 10–15", "", "На сайте: K2 Vapron, Sonax Headlight Coating, Soft99 для фар. 6 января закрыто"],
+    ["forDETAILING", "Hutnicza 11H, Gdynia", "504 296 288", "пн–пт 9–17", "", "Около 24 км от центра Гданьска"],
+    ["CarSPA", "Rdestowa 51D, Gdynia", "505 505 999", "график уточнить", null, "Студия, в каталоге trojmiasto.pl указан магазин косметики"],
+    ["Shiny Garage", "Bartnicza 4, Grabiny-Zameczek", "515 280 861", "пн–пт 7–15", "", "Производитель автокосметики. Спросить, продают ли на месте"],
+    ["Clinea Car Shop", "Stoczniowców 7A, Rumia", "577 993 313", "пн–пт 8:30–16:30", "", "Около 28 км"],
+  ],
+  "Магазины автолаков": [
+    ["S&M Kolor", "Łódzka 2b, Gdańsk", "726 250 750", "пн–пт 8–16", "9–13"],
+    ["Aster", "Bora-Komorowskiego 1a, Gdańsk", "530 077 817", "пн–пт 9–20", "11–15"],
+    ["Farbix", "Wielkopolska 6, Gdynia", "58 664 98 27", "пн–пт 9–17", "9–13"],
+    ["Ecuacolor", "Hutnicza 14, Gdynia", "532 711 945", "пн–пт 8–17", "9–13", "Около 24 км. По отзыву, продают 2K-лак"],
+    ["Parts MK Service", "Mickiewicza 2, Chwaszczyno", "570 979 868", "пн–пт 7:30–17:30", "8:30–12:30", "Запчасти и подбор автолака"],
+    ["Car-Lack", "Kartuska 22, Gdańsk", "58 302 17 27", "пн–пт 8:30–17", ""],
+    ["Masterpaint", "Kartuska 391A, Gdańsk", "511 544 962", "пн–пт 8–16", "", "Говорят по-русски и по-украински. 4–5 января, судя по карте, закрыто"],
+    ["Rafix", "Gałczyńskiego 4, Gdańsk", "535 007 033", "пн–чт 9–16:30, пт 9–16", ""],
+    ["Kameleon", "Biegańskiego 10/23, Gdańsk", "512 324 142", "пн–пт 8–16", ""],
+    ["P.H. Czaiński", "Sikorskiego 3B, Pruszcz Gdański", "661 331 352", "пн–пт 8–16", "", "6 января закрыто"],
+    ["Marko", "Chopina 36, Pruszcz Gdański", "601 958 181", "пн–пт 9–17", ""],
+    ["Ploc", "Śląska 33, Gdynia", "58 620 92 02", "пн–пт 8:30–16:30", ""],
+  ],
+  "Автомагазины, запасной вариант": [
+    ["Metalmot", "al. Grunwaldzka 487, Gdańsk", "604 190 828", "пн–пт 9–17", "9–14"],
+    ["Auto Land", "al. Grunwaldzka 229, Gdańsk", "58 520 79 00", "пн–пт 7–17", "8–14"],
+    ["Car Stuff", "Abrahama 41, Gdańsk", "58 351 44 24", "пн–пт 8–18", "9–13"],
+    ["Car Stuff, Osowa", "Kielnieńska 186, Gdańsk", "58 351 44 24", "пн–пт 9–17", "10–14", "Вторая точка, телефон тот же"],
+    ["Auto Sklep Pod Skarpą", "Kartuska 149/20, Gdańsk", "58 302 50 20", "пн–пт 9–17", "10–14"],
+    ["Auto Partner", "Piekarnicza 12B, Gdańsk", "58 888 20 26", "пн–пт 8–17", "8–13"],
+    ["Aviz-Europa", "Trakt św. Wojciecha 29, Gdańsk", "58 306 57 29", "пн–пт 9–18", "9–14"],
+    ["Auto Caros", "Elbląska 66, Gdańsk", "502 028 968", "пн–пт 8–18", "9–14"],
+    ["Filtrus", "Długa Grobla 8/1, Gdańsk", "502 903 741", "пн–пт 8–17:30", "9–13"],
+  ],
+};
+function viewLak() {
+  const showSaturday = today() <= new Date(2027, 0, 2);
+  const card = ([name, address, phone, hours, saturday, note]) => h("div", { class: "card" },
+    h("div", null, h("b", null, name), h("div", { class: "muted small" }, address), h("div", { class: "small" }, hours),
+      showSaturday && saturday != null && h("div", { class: "small " + (saturday ? "open" : "bad") }, "Сб 2 января: " + (saturday || "закрыто")),
+      note && h("div", { class: "muted small" }, note)),
+    h("div", { class: "pair" },
+      h("a", { class: "wide main call", href: "tel:+48" + phone.replaceAll(" ", "") }, icon("phone"), phone.replaceAll(" ", "\u00a0")),
+      h("a", { class: "wide", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + ", " + address), target: "_blank", rel: "noopener" }, icon("map"), "Карта")));
+  return h("section", { class: "pad stack" }, h("h1", null, "Лак для фар"),
+    h("a", { class: "wide", href: "lak-dlya-far.pdf", target: "_blank", rel: "noopener" }, icon("share"), "Открыть PDF"),
+    h("div", { class: "card" }, h("div", null, h("b", null, "Что спросить"), h("p", { lang: "pl" }, "Dzień dobry, czy mają Państwo od ręki bezbarwny lakier 2K do reflektorów, z filtrem UV, w sprayu?")),
+      h("div", null, h("b", null, "Если нет"), h("p", { lang: "pl" }, "A może jest powłoka ochronna do reflektorów albo zestaw K2 Vapron?"))),
+    Object.entries(SHOPS).map(([group, shops]) => [h("h2", null, group), shops.map(card)]),
+    h("p", { class: "muted small" }, "Данные на 1 января 2027, наличие лака уточняй по телефону. 2K-спрей содержит изоцианаты: нужны респиратор с подходящим фильтром, перчатки и хорошая вентиляция."));
 }
 
 /* ---------- Отправка файлов ---------- */
 async function shareFiles(files) {
   if (navigator.canShare?.({ files })) { try { await navigator.share({ files }); } catch (e) { if (e.name !== "AbortError") toast("Не получилось открыть «Поделиться»."); } return; }
   for (const file of files) { const url = URL.createObjectURL(file); h("a", { href: url, download: file.name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
-}
-async function sharePhotos(a, b, car) {
-  try {
-    const files = await Promise.all([[a, "до"], [b, "после"]].map(async ([n, t]) => new File([await (await fetch(src(n))).blob()], `${car} ${t}.jpg`, { type: "image/jpeg" })));
-    await shareFiles(files);
-  } catch { toast("Фото не загрузились. Проверьте интернет."); }
 }
 function csv(year) {
   const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
@@ -467,7 +503,7 @@ function viewLogin() {
 }
 
 /* ---------- Запуск ---------- */
-const TABS = { today: ["Сегодня", viewToday], calendar: ["Календарь", viewCalendar], clients: ["Клиенты", viewClients], money: ["Деньги", viewMoney], works: ["Работы", viewWorks] };
+const TABS = { today: ["Сегодня", viewToday], calendar: ["Календарь", viewCalendar], clients: ["Клиенты", viewClients], money: ["Деньги", viewMoney], lak: ["Лак", viewLak] };
 const view = document.getElementById("view"), tabs = document.getElementById("tabs");
 let cameFrom = false, shown = "";
 function render() {
