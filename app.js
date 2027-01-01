@@ -147,7 +147,7 @@ const ICONS = {
   today: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", calendar: "M6.500 5h11a3 3 0 0 1 3 3v9.500a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.500 10h17M8 3v4M16 3v4",
   clients: "M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.8-3.500 3.400-5.500 6.500-5.500s5.700 2 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c1.800.7 3 2.500 3.500 5.200",
   money: "M4 20V11M10 20V5M16 20v-7M21 20H3", lak: "M12 3.500s6 6.700 6 11a6 6 0 0 1-12 0c0-4.300 6-11 6-11z",
-  plus: "M12 5v14M5 12h14", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", x: "M6 6l12 12M18 6L6 18", check: "M5 12.500l4.500 4.500L19 7.500",
+  plus: "M12 5v14M5 12h14", chat: "M5 4.500h14a2.500 2.500 0 0 1 2.500 2.500v7.500A2.500 2.500 0 0 1 19 17h-7l-5 4v-4H5a2.500 2.500 0 0 1-2.500-2.500V7A2.500 2.500 0 0 1 5 4.500z", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", x: "M6 6l12 12M18 6L6 18", check: "M5 12.500l4.500 4.500L19 7.500",
   phone: "M6 3.500h3.500l1.500 4.500-2.200 1.600a12 12 0 0 0 5.600 5.600L16 13l4.500 1.500V18a2.500 2.500 0 0 1-2.700 2.500A15.500 15.500 0 0 1 3.500 6.200 2.500 2.500 0 0 1 6 3.500z",
   map: "M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", share: "M12 15V4M8 7.500L12 4l4 3.500M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5",
 };
@@ -178,13 +178,18 @@ let toastTimer;
 function toast(text) { const t = document.getElementById("toast"); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200); }
 const go = hash => { location.hash = hash; };
 
-function contacts(address, phone) {
+/** Адрес для Google Карт: без пометок про паркинг, двор и улицу, они сбивают поиск. */
+const mapQuery = address => encodeURIComponent(address.replace(/\([^)]*\)/g, "").split(",").map(s => s.trim()).filter(s => s && !/паркинг|гараж|на улице|во дворе|уточнить/i.test(s)).join(", ") || address);
+const outside = (cls, href, ...children) => h("a", { class: cls, href, target: "_blank", rel: "noopener" }, ...children);
+const mapLink = address => address && outside("link", "https://www.google.com/maps/search/?api=1&query=" + mapQuery(address), address);
+function contacts(address, { phone, chat }) {
   const digits = (phone || "").replace(/[^\d+]/g, "");
   const items = [
-    address && h("a", { class: "wide", href: "https://maps.apple.com/?daddr=" + encodeURIComponent(address), target: "_blank", rel: "noopener" }, icon("map"), "Маршрут"),
+    /^https:\/\//.test(chat || "") && outside("wide", chat, icon("chat"), "Написать"),
     digits && h("a", { class: "wide", href: "tel:" + digits }, icon("phone"), "Позвонить"),
+    address && outside("wide", "https://www.google.com/maps/dir/?api=1&destination=" + mapQuery(address), icon("map"), "Маршрут"),
   ].filter(Boolean);
-  return items.length ? h("div", { class: "pair" }, items) : null;
+  return items.length ? h("div", { class: "links" }, items) : null;
 }
 const jobRow = j => { const c = clientOf(j); return button("row", () => go("job/" + j.id),
   h("div", { class: "day" }, h("div", { class: "d" }, j.at.getDate()), h("span", { class: "muted small" }, WD[j.at.getDay()])),
@@ -201,7 +206,7 @@ function viewToday() {
     h("section", { class: "hero" },
       h("div", { class: "head" }, button("brand", accountSheet, h("b", null, "Artem Polish"), h("span", { id: "status" }, statusText())), round("plus", "Добавить операцию", () => entrySheet())),
       job ? [button("next", () => go("job/" + job.id), h("div", null, relDay(job.at)), h("div", { class: "clock" }, clock(job.at)), h("div", { class: "d" }, title(clientOf(job))),
-          h("div", null, join([job.service, job.price != null ? money(job.price) : "цена не названа"])), h("div", null, job.address)), contacts(job.address, clientOf(job).phone)]
+          h("div", null, join([job.service, job.price != null ? money(job.price) : "цена не названа"])), h("div", null, job.address)), contacts(job.address, clientOf(job))]
         : [h("h1", { css: { margin: "26px 0 18px" } }, "Записей нет"), button("wide", () => jobSheet(newJob(today())), icon("plus"), "Записать клиента")]),
     h("section", { class: "pad stack" },
       h("a", { class: "two", href: "#money" }, h("div", null, h("span", { class: "muted small" }, "Прибыль за месяц"), h("b", null, money(total("income", now) - total("expense", now)))),
@@ -229,7 +234,7 @@ function viewCalendar() {
     h("div", { class: "grid" }, ["пн", "вт", "ср", "чт", "пт", "сб", "вс"].map(d => h("i", { "aria-hidden": "true" }, d)), cells),
     h("div", { class: "legend", "aria-hidden": "true" }, h("span", { class: "k1" }, "записан"), h("span", { class: "k2" }, "готово"), h("span", { class: "k3" }, "ждём ответа"), h("span", { class: "k4" }, "смена")),
     h("div", { class: "card" }, h("b", null, relDay(selected)),
-      day.map(j => button("row", () => go("job/" + j.id), h("div", { class: "grow" }, h("b", null, title(clientOf(j))), h("span", null, join([clock(j.at), j.service, j.price != null && money(j.price)])), h("span", null, j.address)), icon("right"))),
+      day.map(j => [button("row", () => go("job/" + j.id), h("div", { class: "grow" }, h("b", null, title(clientOf(j))), h("span", null, join([clock(j.at), j.service, j.price != null && money(j.price)])), h("span", null, j.address)), icon("right")), contacts(j.address, clientOf(j))]),
       !day.length && button("wide main", () => jobSheet(newJob(selected)), icon("plus"), "Записать клиента"),
       labeled(select, "Смена в ресторане")));
 }
@@ -260,9 +265,9 @@ function viewClient(id) {
   if (!c) return gone();
   const own = jobs().filter(j => j.clientID.toLowerCase() === id).reverse();
   return h("section", { class: "pad stack" }, back("clients", "Клиенты", () => clientSheet(c)),
-    h("h1", null, c.name), c.car && h("p", { class: "d" }, c.car), contacts(c.address, c.phone),
+    h("h1", null, c.name), c.car && h("p", { class: "d" }, c.car), contacts(c.address, c),
     button("wide main", () => jobSheet(newJob(today(), c)), icon("plus"), "Записать"),
-    facts([["Телефон", c.phone], ["Адрес", c.address], ["Заметки", c.note]]),
+    facts([["Телефон", c.phone], ["Адрес", mapLink(c.address)], ["Заметки", c.note]]),
     own.length > 0 && h("div", null, h("h2", null, "Записи"), own.map(j => button("row", () => go("job/" + j.id), h("div", { class: "grow" }, h("b", null, `${p2(j.at.getDate())}.${p2(j.at.getMonth() + 1)}.${j.at.getFullYear()}`), h("span", null, j.service)), h("div", { class: "end c-" + j.status }, STATUS[j.status])))));
 }
 
@@ -274,8 +279,8 @@ function viewJob(id) {
   return h("section", { class: "pad stack" }, back("today", "Сегодня", () => jobSheet({ job: j, client: c })),
     h("div", null, h("a", { href: "#client/" + c.id }, h("h1", null, c.name)), c.car && h("p", { class: "d" }, c.car),
       h("p", { class: "c-booked", css: { "font-weight": "600", "margin-top": "6px" } }, `${relDay(j.at)}, ${clock(j.at)}`), j.status !== "booked" && h("p", { class: "c-" + j.status }, STATUS[j.status])),
-    contacts(j.address, c.phone),
-    facts([["Услуга", j.service], ["Цена", j.price != null ? money(j.price) : "не названа"], ["Телефон", c.phone], ["Адрес", j.address], ["Место", j.place], ["Заметка", j.note]]),
+    contacts(j.address, c),
+    facts([["Услуга", j.service], ["Цена", j.price != null ? money(j.price) : "не названа"], ["Телефон", c.phone], ["Адрес", mapLink(j.address)], ["Место", j.place], ["Заметка", j.note]]),
     j.status !== "cancelled" && (paid ? button("wide", finish, icon("check"), "Получено " + money(paid.sum)) : button("wide main", finish, icon("check"), j.status === "done" ? "Записать доход" : "Работа сделана")));
 }
 const gone = () => h("section", { class: "pad stack" }, back("today", "Сегодня"), h("p", { class: "muted" }, "Этой записи больше нет."));
@@ -467,10 +472,11 @@ function jobSheet({ job, client }) {
   }, job.id && (() => change({ ["jobs/" + id]: null })));
 }
 function clientSheet(c) {
-  const f = { name: field("Имя", { value: c.name }), car: field("Авто", { value: c.car }), phone: field("Телефон", { type: "tel", value: c.phone }), address: field("Адрес", { value: c.address }), note: field("Заметки", { rows: 8, value: c.note }) };
+  const f = { name: field("Имя", { value: c.name }), car: field("Авто", { value: c.car }), phone: field("Телефон", { type: "tel", value: c.phone }), chat: field("Ссылка на чат", { type: "url", placeholder: "https://m.me/…", value: c.chat }), address: field("Адрес", { value: c.address }), note: field("Заметки", { rows: 8, value: c.note }) };
   sheet("Изменить клиента", Object.values(f).map(x => x.el), "Сохранить", () => {
     const body = bare(c); for (const k in f) body[k] = f[k].input.value.trim();
     if (!body.name) return "Впишите имя клиента.";
+    if (body.chat && !/^https:\/\//.test(body.chat)) return "Ссылка на чат должна начинаться с https://";
     if (!change({ ["clients/" + c.id]: body })) return FAILED;
   });
 }

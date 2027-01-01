@@ -25,6 +25,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .wide.danger{color:var(--bad)}
 .wide:disabled{opacity:.55}
 .pair{display:flex;gap:10px}.pair>*{flex:1}.pair>.call{flex:1.6}
+.links{display:flex;flex-wrap:wrap;gap:10px}.links>*{flex:1 1 40%}dd .link{min-height:0;display:inline;text-decoration:underline;text-underline-offset:3px}
 .link{color:var(--beam);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:4px}
 
 /* янтарный блок */
@@ -71,7 +72,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c)}
 .k1{--c:var(--beam)}.k2{--c:var(--done)}.k3{--c:var(--wait)}.k4{--c:var(--shift)}.k5{--c:var(--in)}.k6{--c:var(--out)}
 .card{background:var(--raised);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.card .row:last-of-type{border-bottom:0}
+.card .row:last-of-type{border-bottom:0}.card .wide:not(.main){background:var(--bg)}
 
 /* клиенты */
 .find{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
